@@ -293,6 +293,46 @@ arquivo_relatorio_341 = st.file_uploader(
     type=["pdf"], key="upload_relatorio_341",
 )
 
+if arquivo_relatorio_341 is not None and st.button(
+    "➕ Criar departamentos a partir dos tipos do relatório",
+    help=(
+        "Lê o relatório e adiciona, na tabela da seção 1 (acima), um "
+        "departamento novo pra cada Tipo da Integração que aparece nele — já "
+        "com o Tipo preenchido, Natureza em Despesa Administrativa (o mais "
+        "comum) e o resto em branco/zero. Só falta você preencher "
+        "Departamento, Último histórico e Último lançamento direto na "
+        "tabela da seção 1, pra cada linha criada."
+    ),
+):
+    arquivo_relatorio_341.seek(0)
+    tipos_no_relatorio = sorted(relatorio_341.extrair_itens_por_tipo_e_departamento(arquivo_relatorio_341).keys())
+    tipos_ja_cadastrados = {t.tipo_integracao for t in st.session_state.departamentos}
+    tipos_novos = [t for t in tipos_no_relatorio if t not in tipos_ja_cadastrados]
+    for tipo in tipos_novos:
+        st.session_state.departamentos.append(TratativaDepartamento(
+            id=st.session_state.proximo_id_departamento,
+            departamento="",
+            natureza_empresa="despesa_administrativa",
+            tipo_integracao=tipo,
+            ultimo_historico=0,
+            ultimo_lancamento=0,
+            grupo_conta_especifico="",
+        ))
+        st.session_state.proximo_id_departamento += 1
+    if tipos_novos:
+        nomes = ", ".join(bhub_model.TIPO_INTEGRACAO_LABELS.get(t, str(t)) for t in tipos_novos)
+        st.success(
+            f"{len(tipos_novos)} departamento(s) criado(s) a partir do relatório: "
+            f"{nomes}. Preencha Departamento, Último histórico e Último "
+            "lançamento na tabela da seção 1, acima."
+        )
+    else:
+        st.info(
+            "Todos os Tipos da Integração do relatório já têm departamento "
+            "cadastrado na seção 1."
+        )
+    st.rerun()
+
 if arquivo_rubricas is None and arquivo_relatorio_341 is None:
     st.info(
         "Envie a relação de rubricas da empresa (barra lateral) ou o "
