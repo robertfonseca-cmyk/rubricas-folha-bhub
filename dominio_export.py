@@ -10,6 +10,12 @@ INTEGRA (6 campos): empresa; lançamento (mesmo valor do campo 2 do EVENTO);
 Tipo da Integração; código da rubrica da empresa (i_eventos); departamento;
 "1" fixo.
 
+Departamento é OPCIONAL por tratativa (2026-11-30, a pedido do Robert: teste
+de empresa que não trabalha com departamento no Domínio). Quando a tratativa
+não tem departamento configurado, o campo é OMITIDO da linha — não fica
+vazio entre dois ";"; a linha sai com 8 campos (EVENTO) ou 5 campos (INTEGRA),
+com o "1" fixo final ocupando a posição anterior.
+
 Empresa e CNPJ são fixos pro processo inteiro. Departamento e Tipo da
 Integração são por TRATATIVA (departamento) — um mesmo processo pode gerar
 rubricas de vários departamentos diferentes. Ver `tratativa.py`.
@@ -113,7 +119,7 @@ def gerar_arquivos_dominio(linhas, codigo_empresa, numeracao_por_tratativa, esta
             estado_historico["por_texto"][descricao_historico] = linha.numero_historico
             estado_historico["proximo"] += 1
 
-        evento_linhas.append(";".join([
+        campos_evento = [
             _fmt(codigo_empresa),
             linha.numero_lancamento,
             _fmt(linha.tipo_integracao),
@@ -121,17 +127,21 @@ def gerar_arquivos_dominio(linhas, codigo_empresa, numeracao_por_tratativa, esta
             _fmt(linha.conta_credito_empresa),
             _fmt(linha.conta_debito_empresa),
             linha.numero_historico,
-            _fmt(linha.departamento),
-            "1",
-        ]))
+        ]
+        if linha.departamento:
+            campos_evento.append(_fmt(linha.departamento))
+        campos_evento.append("1")
+        evento_linhas.append(";".join(campos_evento))
 
-        integra_linhas.append(";".join([
+        campos_integra = [
             _fmt(codigo_empresa),
             linha.numero_lancamento,
             _fmt(linha.tipo_integracao),
             _fmt(linha.codigo_rubrica_empresa),
-            _fmt(linha.departamento),
-            "1",
-        ]))
+        ]
+        if linha.departamento:
+            campos_integra.append(_fmt(linha.departamento))
+        campos_integra.append("1")
+        integra_linhas.append(";".join(campos_integra))
 
     return "\n".join(evento_linhas), "\n".join(integra_linhas), linhas, estado_historico

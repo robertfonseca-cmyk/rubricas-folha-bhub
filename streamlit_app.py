@@ -160,7 +160,14 @@ with st.form("form_novo_departamento", clear_on_submit=True):
             options=bhub_model.NATUREZAS_EMPRESA,
             format_func=lambda v: bhub_model.NATUREZAS_EMPRESA_LABELS[v],
         )
-        departamento_novo = st.text_input("Departamento (código gravado no EVENTO/INTEGRA)")
+        departamento_novo = st.text_input(
+            "Departamento (código gravado no EVENTO/INTEGRA) — opcional",
+            help=(
+                "Deixe em branco se a empresa não trabalha com departamento no "
+                "Domínio — nesse caso, o campo de departamento sai do TXT final "
+                "(EVENTO/INTEGRA), não só vazio entre dois \";\"."
+            ),
+        )
     with col2:
         tipo_integracao_novo = st.selectbox(
             "Tipo da Integração",
@@ -191,19 +198,19 @@ with st.form("form_novo_departamento", clear_on_submit=True):
 
     adicionar = st.form_submit_button("➕ Adicionar departamento")
     if adicionar:
-        if not departamento_novo:
-            st.warning("Informe o código do departamento antes de adicionar.")
-        else:
-            st.session_state.departamentos.append(TratativaDepartamento(
-                id=st.session_state.proximo_id_departamento,
-                departamento=departamento_novo,
-                natureza_empresa=natureza_empresa_novo,
-                tipo_integracao=tipo_integracao_novo,
-                ultimo_historico=int(ultimo_historico_novo),
-                ultimo_lancamento=int(ultimo_lancamento_novo),
-                grupo_conta_especifico=grupo_conta_especifico_novo.strip(),
-            ))
-            st.session_state.proximo_id_departamento += 1
+        # Departamento agora é opcional (2026-11-30, a pedido do Robert: teste
+        # de empresa que não trabalha com departamento no Domínio) — em branco
+        # é uma configuração válida, não bloqueia mais o cadastro.
+        st.session_state.departamentos.append(TratativaDepartamento(
+            id=st.session_state.proximo_id_departamento,
+            departamento=departamento_novo.strip(),
+            natureza_empresa=natureza_empresa_novo,
+            tipo_integracao=tipo_integracao_novo,
+            ultimo_historico=int(ultimo_historico_novo),
+            ultimo_lancamento=int(ultimo_lancamento_novo),
+            grupo_conta_especifico=grupo_conta_especifico_novo.strip(),
+        ))
+        st.session_state.proximo_id_departamento += 1
 
 if st.session_state.departamentos:
     st.caption("Pode editar qualquer campo de um departamento já adicionado direto na tabela abaixo.")
@@ -254,7 +261,7 @@ if st.session_state.departamentos:
     departamentos_editados = [
         TratativaDepartamento(
             id=int(linha["id"]),
-            departamento=linha["departamento"],
+            departamento=str(linha.get("departamento") or "").strip(),
             natureza_empresa=linha["natureza"],
             tipo_integracao=int(linha["tipo_integracao"]),
             ultimo_historico=int(linha["ultimo_historico"]),
@@ -510,7 +517,9 @@ if st.button("Processar rubricas da empresa", disabled=not pode_processar):
             itens, bateu_exato = relatorio_341.selecionar_itens_para_departamento(
                 rubricas_por_tipo_relatorio, tratativa.tipo_integracao, tratativa.departamento
             )
-            if itens and not bateu_exato:
+            if itens and not bateu_exato and tratativa.departamento:
+                # Departamento em branco de propósito (empresa sem
+                # departamento no Domínio) não é "não bateu" — é esperado.
                 departamentos_sem_match_exato.append(tratativa.departamento)
             codigos_da_tratativa = set(itens) & st.session_state.rubricas_selecionadas
             rubricas_empresa[tratativa.id] = [
