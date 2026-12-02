@@ -587,10 +587,21 @@ if st.button("Processar rubricas da empresa", disabled=not pode_processar):
                 # Departamento em branco de propósito (empresa sem
                 # departamento no Domínio) não é "não bateu" — é esperado.
                 departamentos_sem_match_exato.append(tratativa.departamento)
-            codigos_da_tratativa = set(itens) & st.session_state.rubricas_selecionadas
-            rubricas_empresa[tratativa.id] = [
-                r for r in st.session_state.rubricas_todas if r.codigo in codigos_da_tratativa
-            ]
+            if arquivo_rubricas is None:
+                # Só o relatório: o nome tem que vir da seção do PRÓPRIO tipo —
+                # Empresa/Provisão reaproveitam códigos da Folha com outro
+                # significado (Rhenus: 13 = salário adiantado na Folha,
+                # encargos INSS terceiros nas Provisões).
+                rubricas_empresa[tratativa.id] = [
+                    empresa_loader.RubricaEmpresa(codigo=codigo, nome=nome, codigo_esocial="", codi_emp="")
+                    for codigo, nome in itens.items()
+                    if codigo in st.session_state.rubricas_selecionadas
+                ]
+            else:
+                codigos_da_tratativa = set(itens) & st.session_state.rubricas_selecionadas
+                rubricas_empresa[tratativa.id] = [
+                    r for r in st.session_state.rubricas_todas if r.codigo in codigos_da_tratativa
+                ]
         if departamentos_sem_match_exato:
             st.warning(
                 "Departamento(s) "
