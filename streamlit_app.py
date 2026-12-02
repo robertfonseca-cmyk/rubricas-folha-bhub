@@ -567,7 +567,17 @@ if not pode_processar:
     )
 
 if st.button("Processar rubricas da empresa", disabled=not pode_processar):
-    contas_empresa = empresa_loader.carregar_plano_contas_empresa(arquivo_plano_contas)
+    try:
+        contas_empresa = empresa_loader.carregar_plano_contas_empresa(arquivo_plano_contas)
+    except Exception as exc:
+        st.error(f'Não consegui ler o plano de contas "{arquivo_plano_contas.name}": {exc}')
+        try:
+            amostra = empresa_loader._ler_planilha(arquivo_plano_contas, header=None).dropna(how="all").head(12)
+            st.caption("Primeiras linhas do arquivo, como o app leu:")
+            st.dataframe(amostra.dropna(axis=1, how="all").fillna("").astype(str))
+        except Exception as exc_amostra:
+            st.caption(f"Nem a leitura bruta funcionou: {type(exc_amostra).__name__}: {exc_amostra}")
+        st.stop()
 
     rubricas_por_tipo_relatorio = st.session_state.get("rubricas_por_tipo_relatorio")
     if rubricas_por_tipo_relatorio:
