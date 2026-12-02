@@ -336,6 +336,8 @@ if arquivo_relatorio_341 is not None:
                     + (f" / depto {codigo}" if codigo else " / sem departamento")
                 )
         st.session_state.aviso_departamentos_criados = criados
+        st.session_state.secoes_sem_importacao = relatorio_341.extrair_secoes_sem_importacao(arquivo_relatorio_341)
+        arquivo_relatorio_341.seek(0)
         if criados:
             st.rerun()
 
@@ -346,6 +348,16 @@ if arquivo_relatorio_341 is not None and st.session_state.get("aviso_departament
         f"relatório: {'; '.join(criados)}. Confira a Natureza e preencha "
         "Último histórico e Último lançamento na tabela da seção 1, acima."
     )
+
+if arquivo_relatorio_341 is not None:
+    for secao, itens in (st.session_state.get("secoes_sem_importacao") or {}).items():
+        lista = "; ".join(f"{codigo} - {nome}" for codigo, nome in itens.items())
+        st.warning(
+            f'Seção "{secao}" do relatório ({len(itens)} rubrica(s)): {lista}. '
+            "Fica fora da folha mensal, não tem departamento e hoje não existe "
+            "forma de importação no Domínio — não entra no processamento; "
+            "trate manualmente."
+        )
 
 if arquivo_rubricas is None and arquivo_relatorio_341 is None:
     st.info(

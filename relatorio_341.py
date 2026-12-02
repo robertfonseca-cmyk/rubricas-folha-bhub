@@ -60,6 +60,24 @@ _PALAVRAS_CHAVE_TIPO = [
 
 _PREFIXOS_DEPARTAMENTO = ("Departamento:", "Centro de Custo:")
 
+# Seções fora da folha, sem departamento e sem forma de importação no Domínio
+# hoje (confirmado pelo Robert em 2026-12-02) — só viram aviso na tela.
+_SECOES_SEM_IMPORTACAO = ("INFORMAÇÕES INSS", "INFORMACOES INSS")
+
+
+def secao_sem_importacao(secao):
+    return bool(secao) and secao.strip().upper() in _SECOES_SEM_IMPORTACAO
+
+
+def extrair_secoes_sem_importacao(arquivo_pdf):
+    """{texto_da_seção: {código: nome}} das seções que não entram em nenhum
+    Tipo da Integração (ex. "Informações INSS")."""
+    return {
+        secao: itens
+        for secao, itens in extrair_itens_por_secao(arquivo_pdf).items()
+        if secao_sem_importacao(secao)
+    }
+
 
 def _mapear_tipo_integracao(tipo_bruto):
     """Classifica o texto de uma seção do relatório (ex. "Folha Normal") num
@@ -195,6 +213,8 @@ def extrair_itens_por_tipo_integracao(arquivo_pdf):
     por_secao = extrair_itens_por_secao(arquivo_pdf)
     por_tipo = {}
     for secao, itens in por_secao.items():
+        if secao_sem_importacao(secao):
+            continue
         tipo_integracao = _mapear_tipo_integracao(secao)
         por_tipo.setdefault(tipo_integracao, {}).update(itens)
     return por_tipo
@@ -210,6 +230,8 @@ def extrair_itens_por_tipo_e_departamento(arquivo_pdf):
     por_secao_e_departamento = extrair_itens_por_secao_e_departamento(arquivo_pdf)
     por_tipo_e_departamento = {}
     for secao, por_departamento in por_secao_e_departamento.items():
+        if secao_sem_importacao(secao):
+            continue
         tipo_integracao = _mapear_tipo_integracao(secao)
         destino = por_tipo_e_departamento.setdefault(tipo_integracao, {})
         for departamento, itens in por_departamento.items():
