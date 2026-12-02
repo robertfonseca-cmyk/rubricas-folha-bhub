@@ -58,6 +58,9 @@ _PALAVRAS_CHAVE_TIPO = [
 ]
 
 
+_PREFIXOS_DEPARTAMENTO = ("Departamento:", "Centro de Custo:")
+
+
 def _mapear_tipo_integracao(tipo_bruto):
     """Classifica o texto de uma seção do relatório (ex. "Folha Normal") num
     Tipo da Integração 1-6. Sem nenhuma palavra-chave reconhecida (inclusive
@@ -148,7 +151,9 @@ def extrair_itens_por_secao_e_departamento(arquivo_pdf):
             dentro_bloco = False
             continue  # reprocessa esta linha: "Departamento: ..." ou novo Tipo
 
-        if linha.startswith("Departamento:"):
+        # Alguns relatórios agrupam por "Centro de Custo:" em vez de
+        # "Departamento:" (ex. Associação Distrito, 2026-12-02) — mesmo papel.
+        if linha.startswith(_PREFIXOS_DEPARTAMENTO):
             departamento_atual = _codigo_departamento(linha)
             i += 1
             continue
